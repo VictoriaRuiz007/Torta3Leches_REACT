@@ -31,7 +31,7 @@ export const routes = createBrowserRouter([
         element: <Blogs/>
     },
     {
-        path: '/blogs-detalles/:id',
+        path: '/blogs-detalles/:idBlog',
         element: <BlogsDetalles/>
     },
     {
@@ -43,7 +43,7 @@ export const routes = createBrowserRouter([
         element: <Contacto/>
     },
     {
-        path: '/detalle-productos/:id',
+        path: '/detalle-producto/:idProducto',
         element: <DetalleProductos/>
     },
     {

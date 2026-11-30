@@ -23,10 +23,10 @@ export default function App() {
           <Route path='/admin/productos' element = {<AdminProductos/>}/>
           <Route path='/admin/usuarios' element = {<AdminUsuarios/>}/>
           <Route path='/blogs' element = {<Blogs/>}/>
-          <Route path='/blogs-detalles' element = {<BlogsDetalles/>}/>
+          <Route path='/blogs-detalles/:idBlog' element = {<BlogsDetalles/>}/>
           <Route path='/carrito' element = {<Carrito/>}/>
           <Route path='/contacto' element = {<Contacto/>}/>
-          <Route path='/detalle-productos' element = {<DetalleProducto/>}/>
+          <Route path='/detalle-producto/:idProducto' element = {<DetalleProducto/>}/>
           <Route path='/iniciar-sesion' element = {<IniciarSesion/>}/>
           <Route path='/nosotros' element = {<Nosotros/>}/>
           <Route path='/registro' element = {<Registro/>}/>

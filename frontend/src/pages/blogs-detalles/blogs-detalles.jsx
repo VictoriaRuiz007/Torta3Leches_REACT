@@ -23,7 +23,7 @@ const BLOGS_DEFAULT = [
 ];
 
 export default function BlogDetalle() {
-  const { id } = useParams();
+  const { idBlog: id } = useParams();
   const [blog, setBlog] = useState(null);
   const [cargando, setCargando] = useState(true);
 

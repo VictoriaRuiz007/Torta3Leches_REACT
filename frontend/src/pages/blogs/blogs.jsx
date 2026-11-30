@@ -44,7 +44,7 @@ export default function Blogs() {
                 <h3>{blog.titulo}</h3>
                 <p>{blog.descripcionCorta}</p>
                 <Link
-                  to={`/blog-detalle/${blog.id}`}
+                  to={`/blogs-detalles/${blog.id}`}
                   className={styles['btn-ver-blog']}
                 >
                   Leer más

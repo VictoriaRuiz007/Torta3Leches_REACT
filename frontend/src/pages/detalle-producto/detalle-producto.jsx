@@ -6,7 +6,7 @@ import Footer from '../../components/public/Footer';
 import styles from './detalle.module.css';
 
 export default function DetalleProducto() {
-  const { id } = useParams();
+  const { idProducto : id } = useParams();
   const [producto, setProducto] = useState(null);
   const [cargando, setCargando] = useState(true);
   const [agregadoText, setAgregadoText] = useState("Añadir al Carrito");
