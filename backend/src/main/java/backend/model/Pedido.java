@@ -31,4 +31,12 @@ public class Pedido {
 
     @OneToMany(mappedBy = "pedido", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<DetallePedido> detalles = new ArrayList<>();
+
+    public void agregarDetalle(DetallePedido detalle) {
+    if (this.detalles == null) {
+        this.detalles = new ArrayList<>();
+    }
+    this.detalles.add(detalle);
+    detalle.setPedido(this);
+}
 }

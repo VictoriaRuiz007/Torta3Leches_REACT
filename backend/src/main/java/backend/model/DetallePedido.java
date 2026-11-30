@@ -27,4 +27,20 @@ public class DetallePedido {
 
     @Column(name = "precio_unitario", nullable = false)
     private Integer precioUnitario;
+
+    public DetallePedido() {
+}
+
+    public DetallePedido(Producto producto, Integer cantidad, Integer precioUnitario) {
+        this.producto = producto;
+        this.cantidad = cantidad;
+        this.precioUnitario = precioUnitario;
+    }
+
+    public Integer getSubtotal() {
+        if (this.precioUnitario == null || this.cantidad == null) {
+            return 0;
+        }
+        return this.precioUnitario * this.cantidad;
+    }
 }
