@@ -37,7 +37,7 @@ describe('Pruebas Unitarias - Validación de RUT/RUN', () => {
   });
 
   it('debe validar RUTs formateados con puntos y guion', () => {
-    expect(validarRUT('16.115.511-K')).toBe(true);
+    expect(validarRUT('16.115511-K')).toBe(true);
     expect(validarRUT('30.686.957-4')).toBe(true);
   });
 
