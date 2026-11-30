@@ -19,8 +19,13 @@ public class UsuarioResponseDTO {
     private String region;
     private String comuna;
     private String direccion;
+    private String token;
 
-    public static UsuarioResponseDTO fromEntity(Usuario u) {
+    public static UsuarioResponseDTO fromEntity(Usuario u){
+        return fromEntity(u, null);
+    }
+
+    public static UsuarioResponseDTO fromEntity(Usuario u, String token) {
         return new UsuarioResponseDTO(
             u.getRun(),
             u.getNombre(),
@@ -30,7 +35,8 @@ public class UsuarioResponseDTO {
             u.getTipoUsuario(),
             u.getRegion(),
             u.getComuna(),
-            u.getDireccion()
+            u.getDireccion(),
+            token
         );
     }
 }
