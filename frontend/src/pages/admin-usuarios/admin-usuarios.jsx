@@ -7,6 +7,8 @@ import AdminFooter from '../../components/admin/AdminFooter';
 // Importación CSS Module usando el objeto 'styles'
 import styles from '../../styles/adminGlobal.module.css';
 
+const API_URL=import.meta.env.VITE_API_URL || 'http://localhost:8080/api'
+
 const REGIONES_COMUNAS = {
     "Arica y Parinacota": ["Arica", "Camarones", "Putre", "General Lagos"],
     "Tarapacá": ["Iquique", "Alto Hospicio", "Pozo Almonte", "Camiña", "Colchane", "Huara", "Pica"],
@@ -33,6 +35,8 @@ export default function AdminUsuarios() {
     const formRef = useRef(null);
 
     const [usuarios, setUsuarios] = useState([]);
+    const [cargando, setCargando] = useState(true);
+    const [guardando, setGuardando] = useState(false);
     const [mostrarForm, setMostrarForm] = useState(false);
     const [editandoRun, setEditandoRun] = useState(null);
 
@@ -51,10 +55,28 @@ export default function AdminUsuarios() {
 
     const [errors, setErrors] = useState({});
 
+
+    const cargarUsuarios = async () => {
+        try {
+            setCargando(true);
+            const response = await fetch(`${API_URL}/usuarios`);
+            if (!response.ok) throw new Error('Error al obtener usuarios');
+            const data = await response.json();
+            setUsuarios(data);
+        } catch (error) {
+            console.error(error);
+            alert('No se pudieron cargar los usuarios desde el servidor.');
+        } finally {
+            setCargando(false);
+        }
+    };
+
+
     // 1. Verificar Acceso y Cargar Usuarios
     useEffect(() => {
         const usuarioLogueado = JSON.parse(localStorage.getItem('usuarioLogueado'));
-        if (!usuarioLogueado || usuarioLogueado.rol !== 'administrador') {
+        const rolUsuario = usuarioLogueado?.tipoUsuario || usuarioLogueado?.rol;
+        if (!usuarioLogueado || rolUsuario?.toLowerCase() !== 'administrador') {
             alert('Acceso restringido. Debes iniciar sesión como administrador.');
             navigate('/iniciar-sesion');
             return;
@@ -63,11 +85,6 @@ export default function AdminUsuarios() {
         const guardados = JSON.parse(localStorage.getItem('usuariosRegistrados')) || [];
         setUsuarios(guardados);
     }, [navigate]);
-
-    const guardarEnLocalStorage = (nuevosUsuarios) => {
-        setUsuarios(nuevosUsuarios);
-        localStorage.setItem('usuariosRegistrados', JSON.stringify(nuevosUsuarios));
-    };
 
     // 2. Funciones de Validación
     const validarRUT = (runStr) => {
@@ -185,9 +202,10 @@ export default function AdminUsuarios() {
     };
 
     const isFormValid = () => {
-        const obligatorios = ['run', 'nombre', 'apellidos', 'correo', 'password', 'tipoUsuario', 'region', 'comuna', 'direccion'];
+        const obligatorios = ['run', 'nombre', 'apellidos', 'correo', 'tipoUsuario', 'region', 'comuna', 'direccion'];
+        if(!editandoRun) obligatorios.push('password');
         for (const campo of obligatorios) {
-            if (!formData[campo] || validarCampo(campo, formData[campo]) !== '') {
+            if (!formData[campo] || validarCampo(campo, formData[campo] !== '') !== '') {
                 return false;
             }
         }
@@ -221,7 +239,7 @@ export default function AdminUsuarios() {
             nombre: user.nombre || '',
             apellidos: user.apellidos || '',
             correo: user.correo || '',
-            password: user.password || '',
+            password: '',
             fechaNacimiento: user.fechaNacimiento || '',
             tipoUsuario: user.tipoUsuario || 'cliente',
             region: user.region || '',
@@ -239,40 +257,77 @@ export default function AdminUsuarios() {
         setErrors({});
     };
 
-    const handleEliminar = (run) => {
-        if (window.confirm('¿Eliminar este usuario?')) {
-            const nuevos = usuarios.filter(u => u.run !== run);
-            guardarEnLocalStorage(nuevos);
+    const handleEliminar = async (run) => {
+        if (!window.confirm('¿Eliminar este usuario?')) return;
+
+        try {
+            const response = await fetch(`${API_URL}/usuarios/${run}`, {
+                method: 'DELETE'
+            });
+
+            if (!response.ok) {
+                const errorData = await response.json().catch(() => ({}));
+                throw new Error(errorData.mensaje || 'Error al eliminar el usuario');
+            }
+
+            setUsuarios(prev => prev.filter(u => u.run !== run));
+        } catch (error) {
+            alert(error.message);
         }
     };
 
-    const handleSubmit = (e) => {
+    const handleSubmit = async (e) => {
         e.preventDefault();
-        if (!isFormValid()) return;
+        if (!isFormValid() || guardando) return;
 
-        const nuevoUsuario = {
-            run: formData.run.trim(),
+        const payload = {
+            run: formData.run.trim().toUpperCase(),
             nombre: formData.nombre.trim(),
             apellidos: formData.apellidos.trim(),
             correo: formData.correo.trim().toLowerCase(),
-            password: formData.password,
-            fechaNacimiento: formData.fechaNacimiento || '',
+            ...(formData.password ? { password: formData.password } : {}),
+            fechaNacimiento: formData.fechaNacimiento || null,
             tipoUsuario: formData.tipoUsuario,
             region: formData.region,
             comuna: formData.comuna,
             direccion: formData.direccion.trim()
         };
 
-        let listaActualizada = [];
-        if (editandoRun) {
-            listaActualizada = usuarios.map(u => (u.run === editandoRun ? nuevoUsuario : u));
-        } else {
-            listaActualizada = [...usuarios, nuevoUsuario];
-        }
+        try {
+            setGuardando(true);
+            // Si tu UsuarioController usa @PostMapping en /api/usuarios en lugar de /registro, cambia la ruta de creación aquí:
+            const url = editandoRun
+                ? `${API_URL}/usuarios/${editandoRun}`
+                : `${API_URL}/usuarios/registro`;
+            const method = editandoRun ? 'PUT' : 'POST';
 
-        guardarEnLocalStorage(listaActualizada);
-        handleCancelar();
-        alert('Usuario guardado exitosamente.');
+            const response = await fetch(url, {
+                method,
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify(payload)
+            });
+
+            const data = await response.json();
+
+            if (!response.ok) {
+                throw new Error(data.mensaje || 'Error al guardar el usuario');
+            }
+
+            if (editandoRun) {
+                setUsuarios(prev => prev.map(u => (u.run === editandoRun ? data : u)));
+            } else {
+                setUsuarios(prev => [...prev, data]);
+            }
+
+            handleCancelar();
+            alert('Usuario guardado exitosamente.');
+        } catch (error) {
+            alert(error.message);
+        } finally {
+            setGuardando(false);
+        }
     };
 
     return (
@@ -306,7 +361,13 @@ export default function AdminUsuarios() {
                             </tr>
                         </thead>
                         <tbody>
-                            {usuarios.length === 0 ? (
+                            {cargando ? (
+                                <tr>
+                                    <td colSpan="6" style={{ textAlign: 'center' }}>
+                                        Cargando usuarios...
+                                    </td>
+                                </tr>
+                            ) : usuarios.length === 0 ? (
                                 <tr>
                                     <td colSpan="6" style={{ textAlign: 'center' }}>
                                         No hay usuarios registrados
@@ -409,11 +470,16 @@ export default function AdminUsuarios() {
 
                             <div className={styles['form-row']}>
                                 <div className={styles['form-group']}>
-                                    <label htmlFor="password">Contraseña (4-10 caracteres):</label>
+                                    <label htmlFor="password">
+                                        {editandoRun
+                                            ? 'Nueva Contraseña (opcional, 4-10 caracteres):'
+                                            : 'Contraseña (4-10 caracteres):'}
+                                    </label>
                                     <input
                                         type="password"
                                         id="password"
-                                        required
+                                        required={!editandoRun}
+                                        placeholder={editandoRun ? 'Dejar vacío para mantener la actual' : ''}
                                         value={formData.password}
                                         onChange={handleChange}
                                     />
@@ -505,9 +571,9 @@ export default function AdminUsuarios() {
                                 <button
                                     type="submit"
                                     className={styles['btn-submit']}
-                                    disabled={!isFormValid()}
+                                    disabled={!isFormValid() || guardando}
                                 >
-                                    Guardar
+                                    {guardando ? 'Guardando...' : 'Guardar'}
                                 </button>
                                 <button
                                     type="button"

@@ -5,9 +5,12 @@ import Header from '../../components/public/Header';
 import Footer from '../../components/public/Footer';
 import styles from './carrito.module.css';
 
+const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:8080/api';
+
 export default function Carrito() {
   const navigate = useNavigate();
   const [carrito, setCarrito] = useState([]);
+  const [procesando, setProcesando] = useState(false);
 
   useEffect(() => {
     const carritoGuardado = JSON.parse(localStorage.getItem('carrito')) || [];
@@ -41,14 +44,54 @@ export default function Carrito() {
     }
   };
 
-  const finalizarCompra = () => {
+  const finalizarCompra = async () => {
+    if (procesando) return;
+
     if (carrito.length === 0) {
       alert('Tu carrito está vacío. ¡Agrega productos primero!');
       return;
     }
-    alert('¡Gracias por tu compra! 🍰\nTu pedido ha sido procesado.');
-    guardarCarrito([]);
-    navigate('/');
+
+    // Verificar que exista un usuario con sesión iniciada para asociar el pedido
+    const usuarioLogueado = JSON.parse(localStorage.getItem('usuarioLogueado'));
+    if (!usuarioLogueado || !usuarioLogueado.run) {
+      alert('Debes iniciar sesión para finalizar tu compra.');
+      navigate('/iniciar-sesion');
+      return;
+    }
+
+    const payload = {
+      usuarioRun: usuarioLogueado.run,
+      items: carrito.map((item) => ({
+        productoId: item.id,
+        cantidad: item.cantidad
+      }))
+    };
+
+    try {
+      setProcesando(true);
+      const response = await fetch(`${API_URL}/pedidos`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify(payload)
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.mensaje || 'No se pudo procesar el pedido.');
+      }
+
+      alert(`¡Gracias por tu compra! 🍰\nTu pedido #${data.id || ''} ha sido procesado.`);
+      guardarCarrito([]);
+      navigate('/');
+    } catch (error) {
+      alert(error.message);
+    } finally {
+      setProcesando(false);
+    }
   };
 
   const totalGeneral = carrito.reduce(
@@ -94,6 +137,7 @@ export default function Carrito() {
                             onClick={() => cambiarCantidad(index, -1)}
                             className={styles.btnCantidad}
                             style={{ marginRight: '8px' }}
+                            disabled={procesando}
                           >
                             -
                           </button>
@@ -102,6 +146,7 @@ export default function Carrito() {
                             onClick={() => cambiarCantidad(index, 1)}
                             className={styles.btnCantidad}
                             style={{ marginLeft: '8px' }}
+                            disabled={procesando}
                           >
                             +
                           </button>
@@ -113,6 +158,7 @@ export default function Carrito() {
                           <button
                             onClick={() => eliminarProducto(index)}
                             className={styles.btnEliminar}
+                            disabled={procesando}
                           >
                             Eliminar
                           </button>
@@ -133,14 +179,16 @@ export default function Carrito() {
               <button
                 className={`${styles.btnAccion} ${styles.btnVaciar}`}
                 onClick={vaciarCarrito}
+                disabled={procesando}
               >
                 🗑️ Vaciar Carrito
               </button>
               <button
                 className={`${styles.btnAccion} ${styles.btnComprar}`}
                 onClick={finalizarCompra}
+                disabled={procesando}
               >
-                💳 Finalizar Compra
+                {procesando ? 'Procesando...' : '💳 Finalizar Compra'}
               </button>
             </div>
           </div>

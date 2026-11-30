@@ -4,6 +4,8 @@ import Header from '../../components/public/Header';
 import Footer from '../../components/public/Footer';
 import styles from './contacto.module.css';
 
+const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:8080/api';
+
 const DOMINIOS_PERMITIDOS = ["@duoc.cl", "@profesor.duoc.cl", "@gmail.com"];
 
 export default function Contacto() {
@@ -18,6 +20,8 @@ export default function Contacto() {
     email: '',
     comentario: ''
   });
+
+  const [enviando, setEnviando] = useState(false);
 
   // Funciones de validación
   const validarNombre = (valor) => {
@@ -68,27 +72,43 @@ export default function Contacto() {
     validarEmail(formData.email) === '' &&
     validarComentario(formData.comentario) === '';
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
 
-    if (!isFormValid) return;
+    if (!isFormValid || enviando) return;
 
-    const mensaje = {
+    const payload = {
       nombre: formData.nombre.trim(),
       correo: formData.email.trim().toLowerCase(),
-      comentario: formData.comentario.trim(),
-      fecha: new Date().toISOString()
+      comentario: formData.comentario.trim()
     };
 
-    let mensajes = JSON.parse(localStorage.getItem("mensajesContacto")) || [];
-    mensajes.push(mensaje);
-    localStorage.setItem("mensajesContacto", JSON.stringify(mensajes));
+    try {
+      setEnviando(true);
+      const response = await fetch(`${API_URL}/contacto`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify(payload)
+      });
 
-    alert("✅ ¡Mensaje enviado con éxito! Te contactaremos pronto.");
+      const data = await response.json().catch(() => ({}));
 
-    // Limpiar formulario y errores
-    setFormData({ nombre: '', email: '', comentario: '' });
-    setErrors({ nombre: '', email: '', comentario: '' });
+      if (!response.ok) {
+        throw new Error(data.mensaje || 'No se pudo enviar el mensaje.');
+      }
+
+      alert("✅ ¡Mensaje enviado con éxito! Te contactaremos pronto.");
+
+      // Limpiar formulario y errores
+      setFormData({ nombre: '', email: '', comentario: '' });
+      setErrors({ nombre: '', email: '', comentario: '' });
+    } catch (error) {
+      alert(error.message);
+    } finally {
+      setEnviando(false);
+    }
   };
 
   // Asignar clases dinámicas del CSS Module
@@ -167,9 +187,9 @@ export default function Contacto() {
               type="submit"
               id="submitBtn"
               className={styles['btn-login']}
-              disabled={!isFormValid}
+              disabled={!isFormValid || enviando}
             >
-              Enviar Mensaje
+              {enviando ? 'Enviando...' : 'Enviar Mensaje'}
             </button>
           </form>
         </div>

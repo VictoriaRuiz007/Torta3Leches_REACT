@@ -23,6 +23,9 @@ export default function Header() {
     navigate('/iniciar-sesion');
   };
 
+  const rolUsuario = usuario?.tipoUsuario || usuario?.rol;
+  const esAdmin = rolUsuario?.toLowercase() === 'administrador';
+
   return (
     <header className="header">
       <div className="logo">
@@ -49,7 +52,7 @@ export default function Header() {
               👋 Hola, {usuario.nombre || 'Usuario'}
             </span>
 
-            {usuario.rol === 'administrador' && (
+            {esAdmin && (
               <Link to="/admin" className="btn" id="btnAdmin">
                 🔧 Admin
               </Link>

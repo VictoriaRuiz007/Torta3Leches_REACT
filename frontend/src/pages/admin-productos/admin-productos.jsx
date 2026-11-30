@@ -5,38 +5,19 @@ import AdminHeader from '../../components/admin/AdminHeader';
 import AdminFooter from '../../components/admin/AdminFooter';
 import styles from "../../styles/adminGlobal.module.css";
 
-const PRODUCTOS_DEFAULT = [
-   {
-        id: 1,
-        codigo: "TC001",
-        nombre: "Torta Cuadrada de Chocolate",
-        descripcion: "Deliciosa torta de chocolate con capas de ganache y un toque de avellanas. Personalizable con mensajes especiales.",
-        precio: 45000,
-        stock: 50,
-        stockCritico: 10,
-        categoria: "Tortas Cuadradas",
-        imagen: "../../assets/img/torta-chocolate.jpg"
-    },
-    {
-        id: 2,
-        codigo: "TC002",
-        nombre: "Torta Cuadrada de Frutas",
-        descripcion: "Una mezcla de frutas frescas y crema chantilly sobre un suave bizcocho de vainilla, ideal para celebraciones.",
-        precio: 50000,
-        stock: 5,
-        stockCritico: 10,
-        categoria: "Tortas Cuadradas",
-        imagen: "../../assets/img/torta-frutas.jpg"
-    }
-];
+const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:8080/api';
 
 export default function AdminProductos() {
   const navigate = useNavigate();
   const formRef = useRef(null);
 
   const [productos, setProductos] = useState([]);
+  const [cargando, setCargando] = useState(true);
+  const [guardando, setGuardando] = useState(false);
   const [mostrarForm, setMostrarForm] = useState(false);
   const [editandoId, setEditandoId] = useState(null);
+
+
 
   const [formData, setFormData] = useState({
     codigo: '',
@@ -51,29 +32,36 @@ export default function AdminProductos() {
 
   const [errors, setErrors] = useState({});
 
+  const cargarProductos = async () => {
+    try {
+      setCargando(true);
+      const response = await fetch(`${API_URL}/productos`);
+      if (!response.ok) throw new Error('Error al obtener productos');
+      const data = await response.json();
+      setProductos(data);
+    } catch (error) {
+      console.error(error);
+      alert('No se pudieron cargar los productos desde el servidor.');
+    } finally {
+      setCargando(false);
+    }
+  };
+
   useEffect(() => {
     const usuarioLogueado = JSON.parse(localStorage.getItem('usuarioLogueado'));
-    if (!usuarioLogueado || usuarioLogueado.rol !== 'administrador') {
+    const rolUsuario = usuarioLogueado?.tipoUsuario || usuarioLogueado?.rol;
+
+    if (!usuarioLogueado || rolUsuario?.toLowerCase() !== 'administrador') {
       alert('Acceso restringido. Debes iniciar sesión como administrador.');
       navigate('/iniciar-sesion');
       return;
     }
 
-    const guardados = JSON.parse(localStorage.getItem('productos'));
-    if (guardados && guardados.length > 0) {
-      setProductos(guardados);
-    } else {
-      setProductos(PRODUCTOS_DEFAULT);
-      localStorage.setItem('productos', JSON.stringify(PRODUCTOS_DEFAULT));
-    }
+    cargarProductos();
+
   }, [navigate]);
 
-  const guardarEnLocalStorage = (nuevosProductos) => {
-    setProductos(nuevosProductos);
-    localStorage.setItem('productos', JSON.stringify(nuevosProductos));
-  };
-
-  const validarCampo = (name, value, currentFormData = formData) => {
+  const validarCampo = (name, value) => {
     let error = '';
     const val = value.toString().trim();
 
@@ -136,7 +124,7 @@ export default function AdminProductos() {
     const newFormData = { ...formData, [id]: value };
     setFormData(newFormData);
 
-    const fieldError = validarCampo(id, value, newFormData);
+    const fieldError = validarCampo(id, value);
     setErrors((prev) => ({ ...prev, [id]: fieldError }));
   };
 
@@ -190,40 +178,75 @@ export default function AdminProductos() {
     setErrors({});
   };
 
-  const handleEliminar = (id) => {
-    if (window.confirm('¿Eliminar este producto?')) {
-      const nuevos = productos.filter((p) => p.id !== id);
-      guardarEnLocalStorage(nuevos);
+  const handleEliminar = async (id) => {
+   if (!window.confirm('¿Eliminar este producto?')) return;
+
+    try {
+      const response = await fetch(`${API_URL}/productos/${id}`, {
+        method: 'DELETE'
+      });
+
+      if (!response.ok) {
+        const errorData = await response.json().catch(() => ({}));
+        throw new Error(errorData.mensaje || 'Error al eliminar el producto');
+      }
+
+      setProductos((prev) => prev.filter((p) => p.id !== id));
+    } catch (error) {
+      alert(error.message);
     }
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
 
-    if (!isFormValid()) return;
+    if (!isFormValid() || guardando) return;
 
-    const nuevoProducto = {
-      id: editandoId || (productos.length > 0 ? Math.max(...productos.map((p) => p.id)) + 1 : 1),
+    const payload = {
       codigo: formData.codigo.trim(),
       nombre: formData.nombre.trim(),
       descripcion: formData.descripcion.trim(),
-      precio: parseFloat(formData.precio),
+      precio: parseInt(formData.precio, 10),
       stock: parseInt(formData.stock, 10),
       stockCritico: formData.stockCritico !== '' ? parseInt(formData.stockCritico, 10) : null,
       categoria: formData.categoria,
       imagen: formData.imagen.trim() || '/imagenes/default.jpg'
     };
 
-    let listaActualizada = [];
-    if (editandoId) {
-      listaActualizada = productos.map((p) => (p.id === editandoId ? nuevoProducto : p));
-    } else {
-      listaActualizada = [...productos, nuevoProducto];
-    }
+    try {
+      setGuardando(true);
+      const url = editandoId
+        ? `${API_URL}/productos/${editandoId}`
+        : `${API_URL}/productos`;
+      const method = editandoId ? 'PUT' : 'POST';
 
-    guardarEnLocalStorage(listaActualizada);
-    handleCancelar();
-    alert('Producto guardado exitosamente.');
+      const response = await fetch(url, {
+        method,
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify(payload)
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.mensaje || 'Error al guardar el producto');
+      }
+
+      if (editandoId) {
+        setProductos((prev) => prev.map((p) => (p.id === editandoId ? data : p)));
+      } else {
+        setProductos((prev) => [...prev, data]);
+      }
+
+      handleCancelar();
+      alert('Producto guardado exitosamente.');
+    } catch (error) {
+      alert(error.message);
+    } finally {
+      setGuardando(false);
+    }
   };
 
   return (
@@ -243,7 +266,6 @@ export default function AdminProductos() {
           </button>
         </header>
 
-        
         <div className={styles['admin-table-container']}>
           <table className={styles['admin-table']}>
             <thead>
@@ -257,7 +279,13 @@ export default function AdminProductos() {
               </tr>
             </thead>
             <tbody>
-              {productos.length === 0 ? (
+              {cargando ? (
+                <tr>
+                  <td colSpan="6" style={{ textAlign: 'center' }}>
+                    Cargando productos...
+                  </td>
+                </tr>
+              ) : productos.length === 0 ? (
                 <tr>
                   <td colSpan="6" style={{ textAlign: 'center' }}>
                     No hay productos registrados
@@ -293,7 +321,6 @@ export default function AdminProductos() {
           </table>
         </div>
 
-   
         {mostrarForm && (
           <div id="formProductoContainer" ref={formRef}>
             <h3 style={{ fontFamily: "'Pacifico', cursive", color: '#8B4513', fontSize: '24px', marginBottom: '15px' }}>
@@ -346,7 +373,7 @@ export default function AdminProductos() {
                   <input
                     type="number"
                     id="precio"
-                    step="0.01"
+                    step="1"
                     min="0"
                     required
                     value={formData.precio}
@@ -422,9 +449,9 @@ export default function AdminProductos() {
                 <button
                   type="submit"
                   className={styles['btn-submit']}
-                  disabled={!isFormValid()}
+                  disabled={!isFormValid() || guardando}
                 >
-                  Guardar
+                  {guardando ? 'Guardando...' : 'Guardar'}
                 </button>
                 <button
                   type="button"
@@ -439,7 +466,7 @@ export default function AdminProductos() {
           </div>
         )}
       </main>
-      <AdminFooter/>
+      <AdminFooter />
     </div>
   );
 }

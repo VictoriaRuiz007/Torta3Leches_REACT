@@ -5,29 +5,50 @@ import Header from '../../components/public/Header';
 import Footer from '../../components/public/Footer';
 import styles from './detalle.module.css';
 
+const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:8080/api';
+
 export default function DetalleProducto() {
-  const { idProducto : id } = useParams();
+  const { idProducto: id } = useParams();
   const [producto, setProducto] = useState(null);
   const [cargando, setCargando] = useState(true);
   const [agregadoText, setAgregadoText] = useState("Añadir al Carrito");
   const [btnColor, setBtnColor] = useState("#a71c1c");
 
   useEffect(() => {
-    const productosGuardados = JSON.parse(localStorage.getItem('productos')) || [];
-    const idNum = parseInt(id, 10);
-    const encontrado = productosGuardados.find((p) => p.id === idNum);
+    const cargarProducto = async () => {
+      try {
+        setCargando(true);
+        const response = await fetch(`${API_URL}/productos/${id}`);
 
-    setProducto(encontrado || null);
-    setCargando(false);
+        if (!response.ok) {
+          setProducto(null);
+          return;
+        }
+
+        const data = await response.json();
+        setProducto(data);
+      } catch (error) {
+        console.error('Error al cargar detalle del producto:', error);
+        setProducto(null);
+      } finally {
+        setCargando(false);
+      }
+    };
+
+    cargarProducto();
   }, [id]);
 
   const agregarAlCarrito = () => {
-    if (!producto) return;
+    if (!producto || producto.stock <= 0) return;
 
     let carrito = JSON.parse(localStorage.getItem("carrito")) || [];
     const productoExistente = carrito.find((item) => item.id === producto.id);
 
     if (productoExistente) {
+      if (productoExistente.cantidad + 1 > producto.stock) {
+        alert(`Solo quedan ${producto.stock} unidades disponibles de este producto.`);
+        return;
+      }
       productoExistente.cantidad += 1;
     } else {
       carrito.push({ ...producto, cantidad: 1 });
@@ -75,6 +96,8 @@ export default function DetalleProducto() {
     );
   }
 
+  const sinStock = !producto.stock || producto.stock <= 0;
+
   return (
     <>
       <Header />
@@ -87,6 +110,7 @@ export default function DetalleProducto() {
               src={producto.imagen}
               alt={producto.nombre}
               onError={(e) => {
+                e.target.onerror = null;
                 e.target.src = 'https://via.placeholder.com/280x200?text=Sin+Imagen';
               }}
             />
@@ -119,9 +143,14 @@ export default function DetalleProducto() {
               id="btn-agregar-carrito"
               className={styles['btn-comprar-grande']}
               onClick={agregarAlCarrito}
-              style={{ backgroundColor: btnColor, transition: 'background-color 0.3s ease' }}
+              disabled={sinStock}
+              style={{
+                backgroundColor: sinStock ? '#9E9E9E' : btnColor,
+                transition: 'background-color 0.3s ease',
+                cursor: sinStock ? 'not-allowed' : 'pointer'
+              }}
             >
-              {agregadoText}
+              {sinStock ? 'Sin Stock' : agregadoText}
             </button>
 
             <Link to="/" className={styles['btn-volver']}>

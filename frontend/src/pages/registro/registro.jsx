@@ -7,6 +7,8 @@ import Footer from '../../components/public/Footer';
 // Importamos el archivo como CSS Module
 import styles from './registro.module.css';
 
+const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:8080/api';
+
 const DOMINIOS_PERMITIDOS = ["@duoc.cl", "@profesor.duoc.cl", "@gmail.com"];
 
 const REGIONES_COMUNAS = {
@@ -45,20 +47,13 @@ export default function Registro() {
   });
 
   const [errors, setErrors] = useState({});
-
-  const obtenerUsuarios = () => {
-    const guardados = localStorage.getItem("usuariosRegistrados");
-    return guardados ? JSON.parse(guardados) : [];
-  };
+  const [enviando, setEnviando] = useState(false);
 
   const validarRun = (run) => {
     const valor = run.trim();
     if (!valor) return "El RUN es obligatorio";
     if (valor.includes(".") || valor.includes("-")) return "El RUN no debe contener puntos ni guion";
     if (valor.length < 7 || valor.length > 9) return "El RUN debe tener entre 7 y 9 caracteres";
-    
-    const usuarios = obtenerUsuarios();
-    if (usuarios.some(u => u.run === valor)) return "Este RUN ya está registrado";
     return "";
   };
 
@@ -81,12 +76,9 @@ export default function Registro() {
     if (!valor) return "El correo es obligatorio";
     if (valor.length > 100) return "El correo no puede superar los 100 caracteres";
     if (!valor.includes("@")) return "El correo debe contener @";
-    
+
     const dominioValido = DOMINIOS_PERMITIDOS.some(d => valor.endsWith(d));
     if (!dominioValido) return "Solo se aceptan correos @duoc.cl, @profesor.duoc.cl o @gmail.com";
-    
-    const usuarios = obtenerUsuarios();
-    if (usuarios.some(u => u.correo === valor)) return "Este correo ya está registrado";
     return "";
   };
 
@@ -153,7 +145,7 @@ export default function Registro() {
     }));
   };
 
-  const isFormValid = 
+  const isFormValid =
     validarRun(formData.run) === "" &&
     validarNombre(formData.nombre) === "" &&
     validarApellidos(formData.apellidos) === "" &&
@@ -164,34 +156,49 @@ export default function Registro() {
     validarComuna(formData.comuna) === "" &&
     validarDireccion(formData.direccion) === "";
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
 
-    if (!isFormValid) return;
+    if (!isFormValid || enviando) return;
 
-    const nuevoUsuario = {
-      run: formData.run.trim(),
+    const payload = {
+      run: formData.run.trim().toUpperCase(),
       nombre: formData.nombre.trim(),
       apellidos: formData.apellidos.trim(),
       correo: formData.email.trim().toLowerCase(),
       password: formData.password,
-      fechaNacimiento: formData.fechaNacimiento,
+      fechaNacimiento: formData.fechaNacimiento || null,
       tipoUsuario: formData.tipoUsuario,
       region: formData.region,
       comuna: formData.comuna,
-      direccion: formData.direccion.trim(),
-      fechaRegistro: new Date().toISOString()
+      direccion: formData.direccion.trim()
     };
 
-    const usuarios = obtenerUsuarios();
-    usuarios.push(nuevoUsuario);
-    localStorage.setItem("usuariosRegistrados", JSON.stringify(usuarios));
+    try {
+      setEnviando(true);
+      const response = await fetch(`${API_URL}/usuarios/registro`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify(payload)
+      });
 
-    alert("¡Registro exitoso! Bienvenido a PokéComelones 🍰");
-    navigate("/iniciar-sesion");
+      const data = await response.json().catch(() => ({}));
+
+      if (!response.ok) {
+        throw new Error(data.mensaje || 'No se pudo completar el registro.');
+      }
+
+      alert("¡Registro exitoso! Bienvenido a PokéComelones 🍰");
+      navigate("/iniciar-sesion");
+    } catch (error) {
+      alert(error.message);
+    } finally {
+      setEnviando(false);
+    }
   };
 
-  // Asigna las clases del módulo dinámicamente
   const getFieldClass = (fieldName) => {
     if (!formData[fieldName]) return "";
     return errors[fieldName] ? styles.invalido : styles.valido;
@@ -199,7 +206,7 @@ export default function Registro() {
 
   return (
     <>
-      <Header/>
+      <Header />
       <main className={styles['login-main']}>
         <div className={`${styles['login-container']} ${styles['registro-container']}`}>
           <h2 className={styles['login-titulo']}>Registro de Usuario</h2>
@@ -376,9 +383,9 @@ export default function Registro() {
               type="submit"
               id="submitBtn"
               className={styles['btn-login']}
-              disabled={!isFormValid}
+              disabled={!isFormValid || enviando}
             >
-              Registrarme
+              {enviando ? 'Registrando...' : 'Registrarme'}
             </button>
           </form>
 

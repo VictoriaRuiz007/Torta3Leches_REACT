@@ -20,184 +20,26 @@ import img14 from "../../assets/img/galletav-avena.jpg";
 import img15 from "../../assets/img/torta-cumpleanios.jpg";
 import img16 from "../../assets/img/torta-boda.jpg";
 
-const PRODUCTOS_INICIALES = [
-  {
-    id: 1,
-    codigo: "TC001",
-    nombre: "Torta Cuadrada de Chocolate",
-    descripcion: "Deliciosa torta de chocolate con capas de ganache y un toque de avellanas. Personalizable con mensajes especiales.",
-    precio: 45000,
-    stock: 50,
-    stockCritico: 10,
-    categoria: "Tortas Cuadradas",
-    imagen: img1
-  },
-  {
-    id: 2,
-    codigo: "TC002",
-    nombre: "Torta Cuadrada de Frutas",
-    descripcion: "Una mezcla de frutas frescas y crema chantilly sobre un suave bizcocho de vainilla, ideal para celebraciones.",
-    precio: 50000,
-    stock: 5,
-    stockCritico: 10,
-    categoria: "Tortas Cuadradas",
-    imagen: img2
-  },
-  {
-    id: 3,
-    codigo: "TT001",
-    nombre: "Torta Circular de Vainilla",
-    descripcion: "Bizcocho de vainilla clásico relleno con crema pastelera y cubierto con un glaseado dulce, perfecto para cualquier ocasión.",
-    precio: 40000,
-    stock: 20,
-    stockCritico: 10,
-    categoria: "Tortas Circulares",
-    imagen: img3
-  },
-  {
-    id: 4,
-    codigo: "TT002",
-    nombre: "Torta Circular de Manjar",
-    descripcion: "Torta tradicional chilena con manjar y nueces, un deleite para los amantes de los sabores dulces y clásicos.",
-    precio: 42000,
-    stock: 8,
-    stockCritico: 10,
-    categoria: "Tortas Circulares",
-    imagen: img4
-  },
-  {
-    id: 5,
-    codigo: "PI001",
-    nombre: "Mousse de Chocolate",
-    descripcion: "Postre individual cremoso y suave, hecho con chocolate de alta calidad, ideal para los amantes del chocolate.",
-    precio: 5000,
-    stock: 20,
-    stockCritico: 30,
-    categoria: "Postres Individuales",
-    imagen: img5
-  },
-  {
-    id: 6,
-    codigo: "PI002",
-    nombre: "Tiramisú Clásico",
-    descripcion: "Un postre italiano individual con capas de café, mascarpone y cacao, perfecto para finalizar cualquier comida.",
-    precio: 5500,
-    stock: 20,
-    stockCritico: 10,
-    categoria: "Postres Individuales",
-    imagen: img6
-  },
-  {
-    id: 7,
-    codigo: "PSA001",
-    nombre: "Torta Sin Azucar de Naranja",
-    descripcion: "Torta ligera y deliciosa, endulzada naturalmente, ideal para quienes buscan opciones más saludables.",
-    precio: 48000,
-    stock: 32,
-    stockCritico: 3,
-    categoria: "Productos Sin Azúcar",
-    imagen: img7
-  },
-  {
-    id: 8,
-    codigo: "PSA002",
-    nombre: "Cheesecake sin Azúcar",
-    descripcion: "Suave y cremoso, este cheesecake es una opción perfecta para disfrutar sin culpa.",
-    precio: 47000,
-    stock: 17,
-    stockCritico: 3,
-    categoria: "Productos Sin Azúcar",
-    imagen: img8
-  },
-  {
-    id: 9,
-    codigo: "PT001",
-    nombre: "Empanada de Manzana",
-    descripcion: "Pastelería tradicional rellena de manzanas especiadas, perfecta para un dulce desayuno o merienda.",
-    precio: 3000,
-    stock: 13,
-    stockCritico: 3,
-    categoria: "Pasteleria Tradicional",
-    imagen: img9
-  },
-  {
-    id: 10,
-    codigo: "PT002",
-    nombre: "Tarta de Santiago",
-    descripcion: "Tradicional tarta española hecha con almendras, azúcar, y huevos, una delicia para los amantes de los postres clásicos.",
-    precio: 6000,
-    stock: 15,
-    stockCritico: 3,
-    categoria: "Pasteleria Tradicional",
-    imagen: img10
-  },
-  {
-    id: 11,
-    codigo: "PG001",
-    nombre: "Brownie Sin Glúten",
-    descripcion: "Rico y denso, este brownie es perfecto para quienes necesitan evitar el gluten sin sacrificar el sabor.",
-    precio: 4000,
-    stock: 40,
-    stockCritico: 3,
-    categoria: "Productos Sin Glúten",
-    imagen: img11
-  },
-  {
-    id: 12,
-    codigo: "PG002",
-    nombre: "Pan Sin Glúten",
-    descripcion: "Suave y esponjoso, ideal para sándwiches o para acompañar cualquier comida.",
-    precio: 3500,
-    stock: 40,
-    stockCritico: 3,
-    categoria: "Productos Sin Glúten",
-    imagen: img12
-  },
-  {
-    id: 13,
-    codigo: "PV001",
-    nombre: "Torta Vegana de Chocolate",
-    descripcion: "Torta de chocolate húmeda y deliciosa, hecha sin productos de origen animal, perfecta para veganos.",
-    precio: 50000,
-    stock: 7,
-    stockCritico: 3,
-    categoria: "Productos Vegano",
-    imagen: img13
-  },
-  {
-    id: 14,
-    codigo: "PV002",
-    nombre: "Galletas Veganas de Avena",
-    descripcion: "Crujientes y sabrosas, estas galletas son una excelente opción para un snack saludable y vegano.",
-    precio: 4500,
-    stock: 32,
-    stockCritico: 3,
-    categoria: "Productos Vegano",
-    imagen: img14
-  },
-  {
-    id: 15,
-    codigo: "TE001",
-    nombre: "Torta Especial de Cumpleaños",
-    descripcion: "Diseñada especialmente para celebraciones, personalizable con decoraciones y mensajes únicos.",
-    precio: 55000,
-    stock: 8,
-    stockCritico: 3,
-    categoria: "Tortas Especiales",
-    imagen: img15
-  },
-  {
-    id: 16,
-    codigo: "TE002",
-    nombre: "Torta Especial de Boda",
-    descripcion: "Elegante y deliciosa, esta torta está diseñada para ser el centro de atención en cualquier boda.",
-    precio: 60000,
-    stock: 2,
-    stockCritico: 3,
-    categoria: "Tortas Especiales",
-    imagen: img16
-  }
-];
+const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:8080/api';
+
+const IMAGENES_POR_CODIGO = {
+  TC001: img1,
+  TC002: img2,
+  TT001: img3,
+  TT002: img4,
+  PI001: img5,
+  PI002: img6,
+  PSA001: img7,
+  PSA002: img8,
+  PT001: img9,
+  PT002: img10,
+  PG001: img11,
+  PG002: img12,
+  PV001: img13,
+  PV002: img14,
+  TE001: img15,
+  TE002: img16
+};
 
 const CATEGORIAS = [
   { label: "Todos", value: "Todos" },
@@ -205,27 +47,43 @@ const CATEGORIAS = [
   { label: "Tortas Circulares", value: "Tortas Circulares" },
   { label: "Postres Individuales", value: "Postres Individuales" },
   { label: "Sin Azúcar", value: "Productos Sin Azúcar" },
-  { label: "Tradicional", value: "Pasteleria Tradicional" },
-  { label: "Sin Glúten", value: "Productos Sin Glúten" },
-  { label: "Veganos", value: "Productos Vegano" },
+  { label: "Tradicional", value: "Pastelería Tradicional" },
+  { label: "Sin Glúten", value: "Productos Sin Gluten" },
+  { label: "Veganos", value: "Productos Vegana" },
   { label: "Especiales", value: "Tortas Especiales" }
 ];
+
+const normalizarTexto = (str) =>
+  (str || '')
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/veganos?/g, "vegan")
+    .trim();
 
 export default function Inicio() {
   const navigate = useNavigate();
   const [productos, setProductos] = useState([]);
+  const [cargando, setCargando] = useState(true);
   const [categoriaSeleccionada, setCategoriaSeleccionada] = useState("Todos");
   const [usuario, setUsuario] = useState(null);
 
-
   useEffect(() => {
-    const storedProductos = localStorage.getItem('productos');
-    if (storedProductos) {
-      setProductos(JSON.parse(storedProductos));
-    } else {
-      localStorage.setItem('productos', JSON.stringify(PRODUCTOS_INICIALES));
-      setProductos(PRODUCTOS_INICIALES);
-    }
+    const cargarProductos = async () => {
+      try {
+        setCargando(true);
+        const response = await fetch(`${API_URL}/productos`);
+        if (!response.ok) throw new Error('Error al obtener productos');
+        const data = await response.json();
+        setProductos(data);
+      } catch (error) {
+        console.error('Error al cargar productos:', error);
+      } finally {
+        setCargando(false);
+      }
+    };
+
+    cargarProductos();
 
     const storedUsuario = JSON.parse(localStorage.getItem('usuarioLogueado'));
     if (storedUsuario) {
@@ -233,24 +91,39 @@ export default function Inicio() {
     }
   }, []);
 
+  const obtenerImagen = (producto) => {
+    if (producto.imagen && (producto.imagen.startsWith('http') || producto.imagen.startsWith('/'))) {
+      return producto.imagen;
+    }
+    return IMAGENES_POR_CODIGO[producto.codigo] || img1;
+  };
+
   const productosFiltrados = categoriaSeleccionada === "Todos"
     ? productos
-    : productos.filter(p => p.categoria === categoriaSeleccionada);
+    : productos.filter(
+        (p) => normalizarTexto(p.categoria) === normalizarTexto(categoriaSeleccionada)
+      );
 
   const verDetalle = (id) => {
     navigate(`/detalle-producto/${id}`);
   };
 
   const agregarAlCarrito = (producto) => {
+    if (!producto || producto.stock <= 0) return;
+
     let carrito = JSON.parse(localStorage.getItem("carrito")) || [];
-    const productoExistente = carrito.find(item => item.id === producto.id);
-    
+    const productoExistente = carrito.find((item) => item.id === producto.id);
+
     if (productoExistente) {
+      if (productoExistente.cantidad + 1 > producto.stock) {
+        alert(`Solo quedan ${producto.stock} unidades disponibles de ${producto.nombre}.`);
+        return;
+      }
       productoExistente.cantidad += 1;
     } else {
       carrito.push({ ...producto, cantidad: 1 });
     }
-    
+
     localStorage.setItem("carrito", JSON.stringify(carrito));
     alert(`✅ ${producto.nombre} añadido al carrito`);
   };
@@ -282,40 +155,55 @@ export default function Inicio() {
         </div>
 
         <section className={styles['recursos-multimedia']}>
-          {productosFiltrados.map((producto) => {
-            const esStockCritico = producto.stock <= producto.stockCritico;
-            return (
-              <div 
-                key={producto.id} 
-                className={`${styles.producto} ${esStockCritico ? styles['stock-critico'] : ''}`}
-              >
-                <img 
-                  src={producto.imagen} 
-                  alt={producto.nombre} 
-                  onError={(e) => {
-                    e.target.src = 'https://via.placeholder.com/280x200?text=Sin+Imagen';
-                  }}
-                />
-                <h3>{producto.nombre}</h3>
-                <small>${producto.precio.toLocaleString('es-CL')}</small>
-                <p style={{ fontSize: '14px', color: '#5D4037', margin: '5px 0' }}>
-                  📦 Stock: {producto.stock} unidades
-                </p>
-                <div className={styles['contenedor-btn']}>
-                  <button className={styles.btnVer} onClick={() => verDetalle(producto.id)}>
-                    Ver
-                  </button>
-                  <button className={styles.btnComprar} onClick={() => agregarAlCarrito(producto)}>
-                    Comprar
-                  </button>
+          {cargando ? (
+            <p style={{ textAlign: 'center', width: '100%' }}>Cargando productos...</p>
+          ) : productosFiltrados.length === 0 ? (
+            <p style={{ textAlign: 'center', width: '100%' }}>No hay productos disponibles en esta categoría.</p>
+          ) : (
+            productosFiltrados.map((producto) => {
+              const esStockCritico =
+                producto.stockCritico != null && producto.stock <= producto.stockCritico;
+              const sinStock = !producto.stock || producto.stock <= 0;
+
+              return (
+                <div
+                  key={producto.id}
+                  className={`${styles.producto} ${esStockCritico ? styles['stock-critico'] : ''}`}
+                >
+                  <img
+                    src={obtenerImagen(producto)}
+                    alt={producto.nombre}
+                    onError={(e) => {
+                      e.target.onerror = null;
+                      e.target.src = 'https://via.placeholder.com/280x200?text=Sin+Imagen';
+                    }}
+                  />
+                  <h3>{producto.nombre}</h3>
+                  <small>${producto.precio ? producto.precio.toLocaleString('es-CL') : 0}</small>
+                  <p style={{ fontSize: '14px', color: '#5D4037', margin: '5px 0' }}>
+                    📦 Stock: {producto.stock} unidades
+                  </p>
+                  <div className={styles['contenedor-btn']}>
+                    <button className={styles.btnVer} onClick={() => verDetalle(producto.id)}>
+                      Ver
+                    </button>
+                    <button
+                      className={styles.btnComprar}
+                      onClick={() => agregarAlCarrito(producto)}
+                      disabled={sinStock}
+                      style={sinStock ? { backgroundColor: '#9E9E9E', cursor: 'not-allowed' } : undefined}
+                    >
+                      {sinStock ? 'Agotado' : 'Comprar'}
+                    </button>
+                  </div>
                 </div>
-              </div>
-            );
-          })}
+              );
+            })
+          )}
         </section>
       </main>
 
-      <Footer/>
+      <Footer />
     </>
   );
 }
