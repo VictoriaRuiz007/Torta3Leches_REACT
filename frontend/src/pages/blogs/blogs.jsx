@@ -3,19 +3,22 @@ import { Link } from 'react-router-dom';
 import Header from '../../components/public/Header';
 import Footer from '../../components/public/Footer';
 import styles from './blogs.module.css';
+import img1 from "../../assets/img/torta-gigante.jpg";
+import img2 from "../../assets/img/decoracion-tortas.jpg";
+
 
 const BLOGS_DATA = [
   {
     id: 1,
     titulo: "La historia de la torta más grande del mundo",
     descripcionCorta: "En 1995, Pastelería 1000 Sabores colaboró en la creación de la torta más grande del mundo, un récord Guinness que marcó nuestra historia.",
-    imagen: "/imagenes/torta-gigante.jpg"
+    imagen: img1
   },
   {
     id: 2,
     titulo: "Consejos para decorar tortas como un profesional",
     descripcionCorta: "Aprende técnicas sencillas para decorar tus tortas y sorprender a todos con presentaciones dignas de pastelería.",
-    imagen: "/imagenes/decoracion-tortas.jpg"
+    imagen: img2
   }
 ];
 
