@@ -2,6 +2,9 @@
 Proyecto de pasteleria mil sabores pasado a react. Fullstack 2, año 2026
 
 ### Tareas a realizar:
-- Corregir direccionamiento de rutas(detalles de blog y productos)
-- Agregar mas páginas si es necesario
-- Administrar carpeta front y back
+- Separar responsabilidades de los microservicios basados en el front
+- Crear modelo csr de cada microservicio
+- Configurar instancia ec2 
+- Configurar RDS 
+- Configurar mysql workbench conectada a RDS
+
