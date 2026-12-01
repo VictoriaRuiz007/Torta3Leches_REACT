@@ -2,9 +2,7 @@
 Proyecto de pasteleria mil sabores pasado a react. Fullstack 2, año 2026
 
 ### Tareas a realizar:
-- Separar responsabilidades de los microservicios basados en el front
-- Crear modelo csr de cada microservicio
-- Configurar instancia ec2 
-- Configurar RDS 
-- Configurar mysql workbench conectada a RDS
+- Empaquetar proyectos back y front
+- Realizar instalaciones en servidor ec2
+- Configurar nginx
 
