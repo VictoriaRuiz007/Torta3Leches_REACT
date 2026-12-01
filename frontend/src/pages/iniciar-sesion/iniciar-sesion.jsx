@@ -100,6 +100,7 @@ export default function IniciarSesion() {
         return;
       }
 
+      const tokenRecibido = data.token || data.jwt || data.accessToken || "";
       // Estructurar el objeto de usuario activo con respuesta de Spring Boot
       const usuario = {
         run: data.run || "",
@@ -113,7 +114,11 @@ export default function IniciarSesion() {
         direccion: data.direccion || "",
         fechaIngreso: new Date().toISOString()
       };
-
+      if (tokenRecibido) {
+        localStorage.setItem('token', tokenRecibido);
+      } else {
+        console.warn("El backend no devolvió token en el JSON:", data);
+      }
       localStorage.setItem("usuarioLogueado", JSON.stringify(usuario));
 
       alert("¡Inicio de sesión exitoso! Bienvenido " + (usuario.nombre || "a PokéComelones"));

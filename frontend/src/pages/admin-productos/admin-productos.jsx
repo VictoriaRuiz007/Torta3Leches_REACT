@@ -7,6 +7,7 @@ import styles from "../../styles/adminGlobal.module.css";
 
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:8080/api';
 
+
 export default function AdminProductos() {
   const navigate = useNavigate();
   const formRef = useRef(null);
@@ -179,16 +180,22 @@ export default function AdminProductos() {
   };
 
   const handleEliminar = async (id) => {
-   if (!window.confirm('¿Eliminar este producto?')) return;
+    if (!window.confirm('¿Eliminar este producto?')) return;
 
     try {
+      const usuarioGuardado = JSON.parse(localStorage.getItem('usuarioLogueado') || '{}');
+      const token = localStorage.getItem('token') || usuarioGuardado.token || usuarioGuardado.jwt || usuarioGuardado.accessToken;
       const response = await fetch(`${API_URL}/productos/${id}`, {
-        method: 'DELETE'
+        method: 'DELETE',
+        headers: {
+          'Authorization': `Bearer ${token}`
+        }
       });
 
       if (!response.ok) {
-        const errorData = await response.json().catch(() => ({}));
-        throw new Error(errorData.mensaje || 'Error al eliminar el producto');
+        const text = await response.text();
+        const errorData = text ? JSON.parse(text) : {};
+        throw new Error(errorData.mensaje || `Error ${response.status}: No autorizado o fallo al eliminar`);
       }
 
       setProductos((prev) => prev.filter((p) => p.id !== id));
@@ -215,6 +222,8 @@ export default function AdminProductos() {
 
     try {
       setGuardando(true);
+      const usuarioGuardado = JSON.parse(localStorage.getItem('usuarioLogueado') || '{}');
+const token = localStorage.getItem('token') || usuarioGuardado.token || usuarioGuardado.jwt || usuarioGuardado.accessToken;
       const url = editandoId
         ? `${API_URL}/productos/${editandoId}`
         : `${API_URL}/productos`;
@@ -223,15 +232,17 @@ export default function AdminProductos() {
       const response = await fetch(url, {
         method,
         headers: {
-          'Content-Type': 'application/json'
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`
         },
         body: JSON.stringify(payload)
       });
 
-      const data = await response.json();
+      const text = await response.text();
+      const data = text ? JSON.parse(text) : {};
 
       if (!response.ok) {
-        throw new Error(data.mensaje || 'Error al guardar el producto');
+        throw new Error(data.mensaje || `Error ${response.status}: No autorizado o fallo al guardar`);
       }
 
       if (editandoId) {

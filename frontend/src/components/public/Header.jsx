@@ -24,7 +24,7 @@ export default function Header() {
   };
 
   const rolUsuario = usuario?.tipoUsuario || usuario?.rol;
-  const esAdmin = rolUsuario?.toLowercase() === 'administrador';
+  const esAdmin = rolUsuario?.toLowerCase() === 'administrador';
 
   return (
     <header className="header">
