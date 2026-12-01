@@ -4,17 +4,26 @@ import java.util.List;
 import java.util.Optional;
 
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import backend.dto.LoginRequestDTO;
+import backend.dto.UsuarioResponseDTO;
 import backend.model.Usuario;
 import backend.repository.UsuarioRepository;
+import backend.security.JwtService;
 
 @Service 
 public class UsuarioService {
     @Autowired
     private UsuarioRepository usuarioRepository;
+
+    @Autowired
+    private PasswordEncoder passwordEncoder;
+
+    @Autowired 
+    private JwtService jwtService;
 
     @Transactional(readOnly = true)
     public List<Usuario> listarTodos() {
@@ -40,6 +49,7 @@ public class UsuarioService {
 
         usuario.setRun(runNormalizado);
         usuario.setCorreo(correoNormalizado);
+        usuario.setPassword(passwordEncoder.encode(usuario.getPassword()));
         if (usuario.getTipoUsuario() == null || usuario.getTipoUsuario().isBlank()) {
             usuario.setTipoUsuario("cliente");
         }
@@ -48,17 +58,18 @@ public class UsuarioService {
     }
 
     @Transactional(readOnly = true)
-    public Usuario iniciarSesion(LoginRequestDTO loginRequest) {
+    public UsuarioResponseDTO iniciarSesion(LoginRequestDTO loginRequest) {
         String correoBuscado = loginRequest.getCorreo().trim().toLowerCase();
 
         Usuario usuario = usuarioRepository.findByCorreo(correoBuscado)
                 .orElseThrow(() -> new IllegalArgumentException("Usuario no registrado. Regístrate primero."));
 
-        if (!usuario.getPassword().equals(loginRequest.getPassword())) {
+       if (!passwordEncoder.matches(loginRequest.getPassword(), usuario.getPassword())) {
             throw new IllegalArgumentException("Contraseña incorrecta.");
         }
 
-        return usuario;
+        String token = jwtService.generarToken(usuario.getCorreo(), usuario.getTipoUsuario());
+        return UsuarioResponseDTO.fromEntity(usuario, token);
     }
 
     @Transactional
@@ -75,7 +86,12 @@ public class UsuarioService {
         existente.setNombre(datosActualizados.getNombre());
         existente.setApellidos(datosActualizados.getApellidos());
         existente.setCorreo(nuevoCorreo);
-        existente.setPassword(datosActualizados.getPassword());
+
+        // Solo re-encriptar si se envió una nueva contraseña
+        if (datosActualizados.getPassword() != null && !datosActualizados.getPassword().isBlank()) {
+            existente.setPassword(passwordEncoder.encode(datosActualizados.getPassword()));
+        }
+
         existente.setFechaNacimiento(datosActualizados.getFechaNacimiento());
         existente.setTipoUsuario(datosActualizados.getTipoUsuario());
         existente.setRegion(datosActualizados.getRegion());

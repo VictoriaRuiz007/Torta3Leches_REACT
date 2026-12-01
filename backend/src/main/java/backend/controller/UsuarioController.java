@@ -48,8 +48,7 @@ public class UsuarioController {
     // POST /api/usuarios/login (IniciarSesion)
     @PostMapping("/login")
     public ResponseEntity<UsuarioResponseDTO> login(@Valid @RequestBody LoginRequestDTO loginRequest) {
-        Usuario usuario = usuarioService.iniciarSesion(loginRequest);
-        return ResponseEntity.ok(UsuarioResponseDTO.fromEntity(usuario));
+        return ResponseEntity.ok(usuarioService.iniciarSesion(loginRequest));
     }
 
     // PUT /api/usuarios/{run} (AdminUsuarios)
