@@ -34,6 +34,11 @@ public class SecurityConfig {
                 .requestMatchers("/api/usuarios/login", "/api/usuarios/registro").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/productos/**", "/api/blogs/**").permitAll()
                 .requestMatchers(HttpMethod.POST, "/api/contacto").permitAll()
+                .requestMatchers(
+                    "/v3/api-docs/**",
+                    "/swagger-ui/**",
+                    "/swagger-ui.html"
+                ).permitAll()
 
                 // Rutas exclusivas de Administrador
                 .requestMatchers(HttpMethod.POST, "/api/productos/**").hasRole("ADMINISTRADOR")
