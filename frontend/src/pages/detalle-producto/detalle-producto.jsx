@@ -3,6 +3,7 @@ import { useState, useEffect } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import Header from '../../components/public/Header';
 import Footer from '../../components/public/Footer';
+import imgRespaldo from '../../assets/img/torta-gigante.jpg';
 import styles from './detalle.module.css';
 
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:8080/api';
@@ -111,7 +112,7 @@ export default function DetalleProducto() {
               alt={producto.nombre}
               onError={(e) => {
                 e.target.onerror = null;
-                e.target.src = 'https://via.placeholder.com/280x200?text=Sin+Imagen';
+                e.target.src = imgRespaldo;
               }}
             />
           </div>

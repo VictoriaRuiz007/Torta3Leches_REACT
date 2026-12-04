@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import Header from '../../components/public/Header';
 import Footer from '../../components/public/Footer';
+import {guardarToken, estaLogueado, tieneRol} from '../../auth/auth';
 import styles from "./login.module.css";
 
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:8080/api';
@@ -25,35 +26,39 @@ export default function IniciarSesion() {
 
   const [enviando, setEnviando] = useState(false);
 
-  // Funciones de validación individuales
+ // Si ya tiene sesión activa, redirigir según su rol
+  useEffect(() => {
+    if (estaLogueado()) {
+      navigate(tieneRol('ADMINISTRADOR') ? '/admin' : '/', { replace: true });
+    }
+  }, [navigate]);
+
   const validarEmail = (value) => {
     const email = value.trim().toLowerCase();
     if (!email) {
-      return "El correo es obligatorio";
+      return 'El correo es obligatorio';
     }
     const dominioValido = DOMINIOS_PERMITIDOS.some((d) => email.endsWith(d));
     if (!dominioValido) {
-      return "Solo se aceptan correos @duoc.cl, @profesor.duoc.cl o @gmail.com";
+      return 'Solo se aceptan correos @duoc.cl, @profesor.duoc.cl o @gmail.com';
     }
-    return "";
+    return '';
   };
 
   const validarPassword = (value) => {
     if (!value) {
-      return "La contraseña es obligatoria";
+      return 'La contraseña es obligatoria';
     }
     if (value.length < 4 || value.length > 10) {
-      return "Entre 4 y 10 caracteres";
+      return 'Entre 4 y 10 caracteres';
     }
-    return "";
+    return '';
   };
 
-  // Manejador de cambio en los inputs
   const handleChange = (e) => {
     const { name, value } = e.target;
 
-    const nextFormData = { ...formData, [name]: value };
-    setFormData(nextFormData);
+    setFormData((prev) => ({ ...prev, [name]: value }));
 
     const emailErr = name === 'email' ? validarEmail(value) : errors.email;
     const passErr = name === 'password' ? validarPassword(value) : errors.password;
@@ -64,12 +69,10 @@ export default function IniciarSesion() {
     });
   };
 
-  // Determinar si el formulario es válido para habilitar/deshabilitar el botón
   const isEmailValid = formData.email !== '' && validarEmail(formData.email) === '';
   const isPasswordValid = formData.password !== '' && validarPassword(formData.password) === '';
   const isFormValid = isEmailValid && isPasswordValid;
 
-  // Manejador del envío del formulario
   const handleSubmit = async (e) => {
     e.preventDefault();
 
@@ -90,7 +93,8 @@ export default function IniciarSesion() {
         body: JSON.stringify(payload)
       });
 
-      const data = await response.json().catch(() => ({}));
+      const text = await response.text();
+      const data = text ? JSON.parse(text) : {};
 
       if (!response.ok) {
         setErrors((prev) => ({
@@ -100,30 +104,38 @@ export default function IniciarSesion() {
         return;
       }
 
-      const tokenRecibido = data.token || data.jwt || data.accessToken || "";
-      // Estructurar el objeto de usuario activo con respuesta de Spring Boot
+      const tokenRecibido = data.token || data.jwt || data.accessToken || '';
+
+      if (!tokenRecibido) {
+        setErrors((prev) => ({
+          ...prev,
+          password: '❌ El servidor no devolvió un token de autenticación.'
+        }));
+        return;
+      }
+
+      // 1. Guardar token JWT en authService ("pasteleria_token")
+      guardarToken(tokenRecibido);
+
+      // 2. Guardar datos complementarios del usuario como respaldo (run, dirección, etc.)
       const usuario = {
-        run: data.run || "",
-        nombre: data.nombre || "",
-        apellidos: data.apellidos || "",
-        correo: data.correo,
-        tipoUsuario: data.tipoUsuario || "cliente",
-        rol: data.tipoUsuario || "cliente",
-        region: data.region || "",
-        comuna: data.comuna || "",
-        direccion: data.direccion || "",
+        run: data.run || '',
+        nombre: data.nombre || '',
+        apellidos: data.apellidos || '',
+        correo: data.correo || payload.correo,
+        tipoUsuario: data.tipoUsuario || 'cliente',
+        rol: data.tipoUsuario || 'cliente',
+        region: data.region || '',
+        comuna: data.comuna || '',
+        direccion: data.direccion || '',
         fechaIngreso: new Date().toISOString()
       };
-      if (tokenRecibido) {
-        localStorage.setItem('token', tokenRecibido);
-      } else {
-        console.warn("El backend no devolvió token en el JSON:", data);
-      }
-      localStorage.setItem("usuarioLogueado", JSON.stringify(usuario));
+      localStorage.setItem('usuarioLogueado', JSON.stringify(usuario));
 
-      alert("¡Inicio de sesión exitoso! Bienvenido " + (usuario.nombre || "a PokéComelones"));
+      alert('¡Inicio de sesión exitoso! Bienvenido ' + (usuario.nombre || 'a PokéComelones'));
 
-      navigate("/");
+      // 3. Redirigir según el rol extraído del JWT
+      navigate(tieneRol('ADMINISTRADOR') ? '/admin' : '/');
     } catch (error) {
       console.error('Error al iniciar sesión:', error);
       alert('No se pudo conectar con el servidor. Verifica que el backend esté activo.');
@@ -132,9 +144,8 @@ export default function IniciarSesion() {
     }
   };
 
-  // Clases dinámicas para bordes según validación
   const getFieldClass = (fieldName) => {
-    if (!formData[fieldName]) return "";
+    if (!formData[fieldName]) return '';
     return errors[fieldName] ? styles.invalido : styles.valido;
   };
 

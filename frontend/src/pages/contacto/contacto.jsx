@@ -2,6 +2,7 @@ import React from 'react'
 import { useState } from 'react';
 import Header from '../../components/public/Header';
 import Footer from '../../components/public/Footer';
+import {estaLogueado, getToken, getDatosUsuario} from '../../auth/auth';
 import styles from './contacto.module.css';
 
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:8080/api';
@@ -22,6 +23,22 @@ export default function Contacto() {
   });
 
   const [enviando, setEnviando] = useState(false);
+
+  useEffect(() => {
+    if (estaLogueado()) {
+      const datosToken = getDatosUsuario();
+      const usuarioGuardado = JSON.parse(localStorage.getItem('usuarioLogueado') || 'null');
+
+      const nombreInicial = datosToken?.nombre || usuarioGuardado?.nombre || '';
+      const correoInicial = datosToken?.correo || datosToken?.sub || usuarioGuardado?.correo || '';
+
+      setFormData((prev) => ({
+        ...prev,
+        nombre: nombreInicial,
+        email: correoInicial
+      }));
+    }
+  }, []);
 
   // Funciones de validación
   const validarNombre = (valor) => {
@@ -85,24 +102,31 @@ export default function Contacto() {
 
     try {
       setEnviando(true);
+      const token = getToken();
       const response = await fetch(`${API_URL}/contacto`, {
         method: 'POST',
         headers: {
-          'Content-Type': 'application/json'
+          'Content-Type': 'application/json',
+          ...API_URL(token ? {Authorization: `Bearer ${token}`}:{})
         },
         body: JSON.stringify(payload)
       });
 
-      const data = await response.json().catch(() => ({}));
+      const text = await response.text();
+      const data = text ? JSON.parse(text) : {};
 
       if (!response.ok) {
-        throw new Error(data.mensaje || 'No se pudo enviar el mensaje.');
+        throw new Error(data.mensaje || `Error ${response.status}: No se pudo enviar el mensaje.`);
       }
 
-      alert("✅ ¡Mensaje enviado con éxito! Te contactaremos pronto.");
+      alert('✅ ¡Mensaje enviado con éxito! Te contactaremos pronto.');
 
       // Limpiar formulario y errores
-      setFormData({ nombre: '', email: '', comentario: '' });
+     setFormData((prev) => ({
+        nombre: estaLogueado() ? prev.nombre : '',
+        email: estaLogueado() ? prev.email : '',
+        comentario: ''
+      }));
       setErrors({ nombre: '', email: '', comentario: '' });
     } catch (error) {
       alert(error.message);

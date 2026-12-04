@@ -3,6 +3,7 @@ import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import Header from '../../components/public/Header';
 import Footer from '../../components/public/Footer';
+import {estaLogueado, getToken, getDatosUsuario} from '../../auth/auth';
 import styles from './carrito.module.css';
 
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:8080/api';
@@ -52,16 +53,25 @@ export default function Carrito() {
       return;
     }
 
-    // Verificar que exista un usuario con sesión iniciada para asociar el pedido
-    const usuarioLogueado = JSON.parse(localStorage.getItem('usuarioLogueado'));
-    if (!usuarioLogueado || !usuarioLogueado.run) {
+    if (!estaLogueado()) {
       alert('Debes iniciar sesión para finalizar tu compra.');
       navigate('/iniciar-sesion');
       return;
     }
 
+    // 2. Extraer el RUN del usuario desde el payload del JWT (con respaldo en localStorage)
+    const datosToken = getDatosUsuario();
+    const usuarioGuardado = JSON.parse(localStorage.getItem('usuarioLogueado') || 'null');
+    const usuarioRun = datosToken?.run || usuarioGuardado?.run;
+
+    if (!usuarioRun) {
+      alert('No se pudo identificar tu RUN de usuario. Inicia sesión nuevamente.');
+      navigate('/iniciar-sesion');
+      return;
+    }
+
     const payload = {
-      usuarioRun: usuarioLogueado.run,
+      usuarioRun,
       items: carrito.map((item) => ({
         productoId: item.id,
         cantidad: item.cantidad
@@ -73,15 +83,17 @@ export default function Carrito() {
       const response = await fetch(`${API_URL}/pedidos`, {
         method: 'POST',
         headers: {
-          'Content-Type': 'application/json'
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${getToken()}`
         },
         body: JSON.stringify(payload)
       });
 
-      const data = await response.json();
+      const text = await response.text();
+      const data = text ? JSON.parse(text) : {};
 
       if (!response.ok) {
-        throw new Error(data.mensaje || 'No se pudo procesar el pedido.');
+        throw new Error(data.mensaje || `Error ${response.status}: No se pudo procesar el pedido.`);
       }
 
       alert(`¡Gracias por tu compra! 🍰\nTu pedido #${data.id || ''} ha sido procesado.`);
