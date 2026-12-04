@@ -5,7 +5,24 @@ import Header from '../../components/public/Header';
 import { renderWithRouter } from '../helpers/renderWithRouter';
 import { seedLocalStorage } from '../helpers/localStorageMock.mjs';
 
+const crearTokenMock = (payload) => {
+  const header = btoa(JSON.stringify({ alg: 'HS256', typ: 'JWT' }));
+  const body = btoa(JSON.stringify({
+    exp: Math.floor(Date.now() / 1000) + 3600, // Expira en 1 hora
+    ...payload
+  }))
+    .replace(/=/g, '')
+    .replace(/\+/g, '-')
+    .replace(/\//g, '_');
+
+  return `${header}.${body}.firma_mock`;
+};
+
 describe('Testing de Componente - Header', () => {
+  beforeEach(() => {
+    localStorage.clear();
+  });
+
   it('debe renderizar el logo y botones públicos cuando no hay sesión activa', () => {
     renderWithRouter(<Header />);
 
@@ -19,13 +36,21 @@ describe('Testing de Componente - Header', () => {
   });
 
   it('debe mostrar el saludo y botón de Admin cuando el usuario es Administrador y aplicar estilos', () => {
-    // Simulamos usuario administrador en localStorage
-    seedLocalStorage('usuarioLogueado', {
+    const usuarioAdmin = {
       nombre: 'Administrador Poké',
-      rol: 'administrador'
-    });
+      correo: 'admin@duoc.cl',
+      rol: 'ADMINISTRADOR',
+      tipoUsuario: 'administrador'
+    };
 
-    renderWithRouter(<Header />);
+    // 1. Sembramos el token JWT que lee authService.js ("pasteleria_token")
+    const tokenMock = crearTokenMock(usuarioAdmin);
+    localStorage.setItem('pasteleria_token', tokenMock);
+
+    // 2. Sembramos el respaldo de usuarioLogueado en caso de que Header use el prop o localStorage
+    seedLocalStorage('usuarioLogueado', usuarioAdmin);
+
+    renderWithRouter(<Header usuario={usuarioAdmin} />);
 
     // Verificar que aparece el saludo
     expect(screen.getByText(/👋 Hola, Administrador Poké/i)).toBeInTheDocument();
