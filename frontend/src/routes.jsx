@@ -11,20 +11,21 @@ import IniciarSesion from "./pages/iniciar-sesion/iniciar-sesion.jsx"
 import Inicio from "./pages/inicio/inicio.jsx"
 import Nosotros from "./pages/nosotros/nosotros.jsx"
 import Registro from "./pages/registro/registro.jsx"
+import RutaProtegida from "./auth/RutaProtegida.jsx"
 
 
 export const routes = createBrowserRouter([
     {
         path : '/admin',
-        element: <Admin/>
+        element: <RutaProtegida> <Admin/> </RutaProtegida>
     },
     {
         path: '/admin-productos',
-        element: <AdminProductos/>
+        element: <RutaProtegida> <AdminProductos/> </RutaProtegida>
     },
     {
         path: '/admin-usuarios',
-        element: <AdminUsuarios/>
+        element: <RutaProtegida><AdminUsuarios/></RutaProtegida>
     },
     {
         path: '/blogs',
