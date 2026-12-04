@@ -3,6 +3,7 @@ import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import AdminHeader from '../../components/admin/AdminHeader';
 import AdminFooter from '../../components/admin/AdminFooter';
+import {getToken, getDatosUsuario} from '../../auth/auth';
 import styles from '../../styles/adminGlobal.module.css';
 
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:8080/api'
@@ -25,27 +26,27 @@ export default function Admin() {
 
     useEffect(() => {
         // 1. Verificar acceso de administrador
-        const usuarioLogueado = JSON.parse(localStorage.getItem('usuarioLogueado'));
-        const rolUsuario = usuarioLogueado?.tipoUsuario || usuarioLogueado?.rol;
-
-        if (!usuarioLogueado || rolUsuario?.toLowerCase() !== 'administrador') {
-            alert('Acceso restringido. Debes iniciar sesión como administrador.');
-            navigate('/iniciar-sesion');
-            return;
-        }
+        const datosToken = getDatosUsuario();
+        const usuarioGuardado = JSON.parse(localStorage.getItem('usuarioLogueado') || 'null');
 
         setAdminUser({
-            nombre: usuarioLogueado.nombre || 'Administrador',
-            correo: usuarioLogueado.correo || 'admin@duoc.cl'
+            nombre: datosToken?.nombre || usuarioGuardado?.nombre || 'Administrador',
+            correo: datosToken?.sub || datosToken?.correo || usuarioGuardado?.correo || 'admin@duoc.cl'
         });
 
         // 2. Cargar o inicializar Productos
-        const cargarEstadisticas = async () => {
+       const cargarEstadisticas = async () => {
+            const token = getToken();
+            const headersPrivados = {
+                'Content-Type': 'application/json',
+                Authorization: `Bearer ${token}`
+            };
+
             try {
                 const [resProductos, resUsuarios, resPedidos] = await Promise.all([
-                    fetch(`${API_URL}/productos`),
-                    fetch(`${API_URL}/usuarios`),
-                    fetch(`${API_URL}/pedidos`)
+                    fetch(`${API_URL}/productos`), // Endpoint público
+                    fetch(`${API_URL}/usuarios`, { headers: headersPrivados }), // Endpoint privado
+                    fetch(`${API_URL}/pedidos`, { headers: headersPrivados })   // Endpoint privado
                 ]);
 
                 const productos = resProductos.ok ? await resProductos.json() : [];
@@ -63,10 +64,10 @@ export default function Admin() {
                 setCargando(false);
             }
         };
+
         cargarEstadisticas();
-
-    }, [navigate]);
-
+    }, []);
+    
     return (
        <>
             <AdminHeader />

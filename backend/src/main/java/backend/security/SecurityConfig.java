@@ -47,7 +47,8 @@ public class SecurityConfig {
                 .requestMatchers("/api/usuarios/**").hasRole("ADMINISTRADOR")
 
                 // Rutas para usuarios autenticados (ej. crear pedidos)
-                .requestMatchers("/api/pedidos/**").authenticated()
+                .requestMatchers(HttpMethod.POST, "/api/pedidos").authenticated()
+                .requestMatchers("/api/pedidos/**").hasRole("ADMINISTRADOR")
 
                 // Cualquier otra petición requiere autenticación
                 .anyRequest().authenticated()

@@ -3,22 +3,20 @@ import { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import AdminHeader from '../../components/admin/AdminHeader';
 import AdminFooter from '../../components/admin/AdminFooter';
+import {getToken} from '../../auth/auth';
 import styles from "../../styles/adminGlobal.module.css";
 
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:8080/api';
 
 
 export default function AdminProductos() {
-  const navigate = useNavigate();
-  const formRef = useRef(null);
+ const formRef = useRef(null);
 
   const [productos, setProductos] = useState([]);
   const [cargando, setCargando] = useState(true);
   const [guardando, setGuardando] = useState(false);
   const [mostrarForm, setMostrarForm] = useState(false);
   const [editandoId, setEditandoId] = useState(null);
-
-
 
   const [formData, setFormData] = useState({
     codigo: '',
@@ -49,18 +47,8 @@ export default function AdminProductos() {
   };
 
   useEffect(() => {
-    const usuarioLogueado = JSON.parse(localStorage.getItem('usuarioLogueado'));
-    const rolUsuario = usuarioLogueado?.tipoUsuario || usuarioLogueado?.rol;
-
-    if (!usuarioLogueado || rolUsuario?.toLowerCase() !== 'administrador') {
-      alert('Acceso restringido. Debes iniciar sesión como administrador.');
-      navigate('/iniciar-sesion');
-      return;
-    }
-
     cargarProductos();
-
-  }, [navigate]);
+  }, []);
 
   const validarCampo = (name, value) => {
     let error = '';
@@ -183,12 +171,10 @@ export default function AdminProductos() {
     if (!window.confirm('¿Eliminar este producto?')) return;
 
     try {
-      const usuarioGuardado = JSON.parse(localStorage.getItem('usuarioLogueado') || '{}');
-      const token = localStorage.getItem('token') || usuarioGuardado.token || usuarioGuardado.jwt || usuarioGuardado.accessToken;
       const response = await fetch(`${API_URL}/productos/${id}`, {
         method: 'DELETE',
         headers: {
-          'Authorization': `Bearer ${token}`
+          Authorization: `Bearer ${getToken()}`
         }
       });
 
@@ -222,8 +208,6 @@ export default function AdminProductos() {
 
     try {
       setGuardando(true);
-      const usuarioGuardado = JSON.parse(localStorage.getItem('usuarioLogueado') || '{}');
-const token = localStorage.getItem('token') || usuarioGuardado.token || usuarioGuardado.jwt || usuarioGuardado.accessToken;
       const url = editandoId
         ? `${API_URL}/productos/${editandoId}`
         : `${API_URL}/productos`;
@@ -233,7 +217,7 @@ const token = localStorage.getItem('token') || usuarioGuardado.token || usuarioG
         method,
         headers: {
           'Content-Type': 'application/json',
-          'Authorization': `Bearer ${token}`
+          Authorization: `Bearer ${getToken()}`
         },
         body: JSON.stringify(payload)
       });

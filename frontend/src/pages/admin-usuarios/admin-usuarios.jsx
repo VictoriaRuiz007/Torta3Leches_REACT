@@ -3,11 +3,12 @@ import { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import AdminHeader from '../../components/admin/AdminHeader';
 import AdminFooter from '../../components/admin/AdminFooter';
+import { getToken } from '../../auth/auth';
 
 // Importación CSS Module usando el objeto 'styles'
 import styles from '../../styles/adminGlobal.module.css';
 
-const API_URL=import.meta.env.VITE_API_URL || 'http://localhost:8080/api'
+const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:8080/api'
 
 const REGIONES_COMUNAS = {
     "Arica y Parinacota": ["Arica", "Camarones", "Putre", "General Lagos"],
@@ -31,7 +32,6 @@ const REGIONES_COMUNAS = {
 const DOMINIOS_PERMITIDOS = ["@duoc.cl", "@profesor.duoc.cl", "@gmail.com"];
 
 export default function AdminUsuarios() {
-    const navigate = useNavigate();
     const formRef = useRef(null);
 
     const [usuarios, setUsuarios] = useState([]);
@@ -55,11 +55,14 @@ export default function AdminUsuarios() {
 
     const [errors, setErrors] = useState({});
 
-
     const cargarUsuarios = async () => {
         try {
             setCargando(true);
-            const response = await fetch(`${API_URL}/usuarios`);
+            const response = await fetch(`${API_URL}/usuarios`, {
+                headers: {
+                    Authorization: `Bearer ${getToken()}`
+                }
+            });
             if (!response.ok) throw new Error('Error al obtener usuarios');
             const data = await response.json();
             setUsuarios(data);
@@ -71,20 +74,10 @@ export default function AdminUsuarios() {
         }
     };
 
-
-    // 1. Verificar Acceso y Cargar Usuarios
+    // 1. Cargar Usuarios desde el backend (RutaProtegida ya validó el acceso)
     useEffect(() => {
-        const usuarioLogueado = JSON.parse(localStorage.getItem('usuarioLogueado'));
-        const rolUsuario = usuarioLogueado?.tipoUsuario || usuarioLogueado?.rol;
-        if (!usuarioLogueado || rolUsuario?.toLowerCase() !== 'administrador') {
-            alert('Acceso restringido. Debes iniciar sesión como administrador.');
-            navigate('/iniciar-sesion');
-            return;
-        }
-
-        const guardados = JSON.parse(localStorage.getItem('usuariosRegistrados')) || [];
-        setUsuarios(guardados);
-    }, [navigate]);
+        cargarUsuarios();
+    }, []);
 
     // 2. Funciones de Validación
     const validarRUT = (runStr) => {
@@ -110,7 +103,7 @@ export default function AdminUsuarios() {
         return { valido: true };
     };
 
-    const validarCampo = (name, value, currentData = formData) => {
+    const validarCampo = (name, value) => {
         let error = '';
         const val = value.toString().trim();
 
@@ -153,8 +146,8 @@ export default function AdminUsuarios() {
                 break;
 
             case 'password':
-                if (!value) error = 'La contraseña es obligatoria';
-                else if (value.length < 4 || value.length > 10) error = 'Entre 4 y 10 caracteres';
+                if (!editandoRun && !value) error = 'La contraseña es obligatoria';
+                else if (value && (value.length < 4 || value.length > 10)) error = 'Entre 4 y 10 caracteres';
                 break;
 
             case 'tipoUsuario':
@@ -184,16 +177,15 @@ export default function AdminUsuarios() {
     const handleChange = (e) => {
         const { id, value } = e.target;
 
-        let updatedData = { ...formData, [id]: value };
+        const updatedData = { ...formData, [id]: value };
 
-        // Si cambia la región, reiniciamos la comuna seleccionada
         if (id === 'region') {
             updatedData.comuna = '';
         }
 
         setFormData(updatedData);
 
-        const fieldError = validarCampo(id, value, updatedData);
+        const fieldError = validarCampo(id, value);
         setErrors(prev => ({
             ...prev,
             [id]: fieldError,
@@ -203,9 +195,10 @@ export default function AdminUsuarios() {
 
     const isFormValid = () => {
         const obligatorios = ['run', 'nombre', 'apellidos', 'correo', 'tipoUsuario', 'region', 'comuna', 'direccion'];
-        if(!editandoRun) obligatorios.push('password');
+        if (!editandoRun) obligatorios.push('password');
+
         for (const campo of obligatorios) {
-            if (!formData[campo] || validarCampo(campo, formData[campo] !== '') !== '') {
+            if (!formData[campo] || validarCampo(campo, formData[campo]) !== '') {
                 return false;
             }
         }
@@ -262,11 +255,15 @@ export default function AdminUsuarios() {
 
         try {
             const response = await fetch(`${API_URL}/usuarios/${run}`, {
-                method: 'DELETE'
+                method: 'DELETE',
+                headers: {
+                    Authorization: `Bearer ${getToken()}`
+                }
             });
 
             if (!response.ok) {
-                const errorData = await response.json().catch(() => ({}));
+                const text = await response.text();
+                const errorData = text ? JSON.parse(text) : {};
                 throw new Error(errorData.mensaje || 'Error al eliminar el usuario');
             }
 
@@ -295,7 +292,6 @@ export default function AdminUsuarios() {
 
         try {
             setGuardando(true);
-            // Si tu UsuarioController usa @PostMapping en /api/usuarios en lugar de /registro, cambia la ruta de creación aquí:
             const url = editandoRun
                 ? `${API_URL}/usuarios/${editandoRun}`
                 : `${API_URL}/usuarios/registro`;
@@ -304,12 +300,14 @@ export default function AdminUsuarios() {
             const response = await fetch(url, {
                 method,
                 headers: {
-                    'Content-Type': 'application/json'
+                    'Content-Type': 'application/json',
+                    Authorization: `Bearer ${getToken()}`
                 },
                 body: JSON.stringify(payload)
             });
 
-            const data = await response.json();
+            const text = await response.text();
+            const data = text ? JSON.parse(text) : {};
 
             if (!response.ok) {
                 throw new Error(data.mensaje || 'Error al guardar el usuario');

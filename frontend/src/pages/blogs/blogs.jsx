@@ -65,7 +65,7 @@ export default function Blogs() {
                     alt={blog.titulo}
                     onError={(e) => {
                       e.target.onerror = null;
-                      e.target.src = 'https://via.placeholder.com/350x200?text=Sin+Imagen';
+                      e.target.src = img1;
                     }}
                   />
                   <h3>{blog.titulo}</h3>

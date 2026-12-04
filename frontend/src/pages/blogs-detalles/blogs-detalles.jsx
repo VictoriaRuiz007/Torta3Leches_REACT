@@ -92,7 +92,7 @@ export default function BlogDetalle() {
               alt={blog.titulo}
               onError={(e) => {
                 e.target.onerror = null;
-                e.target.src = 'https://via.placeholder.com/800x400?text=Sin+Imagen';
+                e.target.src = img1;
               }}
             />
           </div>
